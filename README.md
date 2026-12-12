@@ -2,9 +2,9 @@
 <h1 align="center">ClaimFrame</h1>
 <p align="center"><em>Remove a benchmark. See what your evidence still supports.</em></p>
 <p align="center">A research workbench for checking how much a claim depends on shared benchmarks.</p>
-<p align="center"><a href="https://claimframe.brainyfluke128.chatgpt.site/">Live prototype</a> · <a href="https://claimframe.brainyfluke128.chatgpt.site/#lab">Interactive demo</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="#12-paper-validation">Results</a> · <a href="#run-locally">Run locally</a></p>
+<p align="center"><a href="https://areebaaazam.github.io/ClaimFrame/">Live prototype</a> · <a href="https://areebaaazam.github.io/ClaimFrame/#lab">Interactive demo</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="#12-paper-validation">Results</a> · <a href="#run-locally">Run locally</a></p>
 
-[![ClaimFrame homepage and interactive 3D evidence stack](docs/assets/homepage.webp)](https://claimframe.brainyfluke128.chatgpt.site/)
+[![ClaimFrame homepage and interactive 3D evidence stack](docs/assets/homepage.webp)](https://areebaaazam.github.io/ClaimFrame/)
 
 ## The problem
 
@@ -73,7 +73,7 @@ Validated on the public prototype using 12 distinct text-to-image paper abstract
 
 The workflow also rejected a thirteenth source and detected a duplicate represented by an arXiv PDF link and a DOI. A spot check found **11 of 14** suggested passages directly useful in this one case. That number is a diagnostic, not an accuracy estimate.
 
-[Protocol, paper-level counts, and all 12 sources](web/validation-report.md) · [Public validation section](https://claimframe.brainyfluke128.chatgpt.site/#validation)
+[Protocol, paper-level counts, and all 12 sources](web/validation-report.md) · [Public validation section](https://areebaaazam.github.io/ClaimFrame/#validation)
 
 ## Run locally
 
@@ -86,7 +86,7 @@ npm test
 npm run dev
 ```
 
-Open [http://127.0.0.1:4173/](http://127.0.0.1:4173/). Use `npm.cmd` in PowerShell if it blocks `npm.ps1`. `npm run build` emits an ES module at `dist/server/index.js`; `scripts/preview.mjs` wraps it in a local HTTP server. The public deployment is hosted separately; this repository does not contain its owner-specific deployment configuration.
+Open [http://127.0.0.1:4173/](http://127.0.0.1:4173/). Use `npm.cmd` in PowerShell if it blocks `npm.ps1`. `npm run build` emits an ES module at `dist/server/index.js`; `scripts/preview.mjs` wraps it in a local HTTP server. GitHub Pages publishes the standalone browser version from the `gh-pages` branch. The local development server uses the Worker implementation described above.
 
 ## Project structure
 
@@ -109,7 +109,7 @@ ClaimFrame/
 - **Not a fact checker:** results describe the evidence supplied and marked. They do not estimate a claim’s truth or verify statistical independence.
 - **One benchmark label per paper:** a multi-benchmark paper is currently excluded as one card, not one dataset result at a time.
 - **Limited retrieval:** TF–IDF can miss paraphrases and overrank generic terms. The current workspace handles abstracts and text excerpts, not PDF extraction.
-- **Public prototype:** drafts stay in browser storage. Excerpts are sent to the analysis service for processing; the app has no server-side database. Use public or non-confidential excerpts only.
+- **Public prototype:** drafts stay in browser storage. On GitHub Pages, passage ranking and coverage calculations run in the browser. The local Worker version processes excerpts through its API. Neither version has a server-side database. Use public or non-confidential excerpts only.
 
 ## About Areeba
 
