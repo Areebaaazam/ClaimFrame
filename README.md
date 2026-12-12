@@ -116,3 +116,7 @@ ClaimFrame/
 Areeba Azam is an Abu Dhabi–based developer and AI researcher interested in where AI systems fail and how we can evaluate them more reliably. While working on a survey of text-to-image generation at Rabdan Academy, she saw how easily a list of citations could hide differences in what the papers actually tested. That question inspired ClaimFrame.
 
 [Portfolio](https://areebaaazam.github.io/areeba-portfolio/) · [LinkedIn](https://www.linkedin.com/in/areeba-azam-aa76ab358)
+
+## Copyright and reuse
+
+© 2026 Areeba Azam. All rights reserved for the portions she owns. No open-source license is granted. Outside rights provided by applicable law or GitHub’s Terms of Service, please obtain written permission before copying, modifying, redistributing, or reusing the code. Third-party materials remain subject to their respective terms.
