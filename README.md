@@ -111,3 +111,8 @@ ClaimFrame/
 - **Limited retrieval:** TF–IDF can miss paraphrases and overrank generic terms. The current workspace handles abstracts and text excerpts, not PDF extraction.
 - **Public prototype:** drafts stay in browser storage. Excerpts are sent to the analysis service for processing; the app has no server-side database. Use public or non-confidential excerpts only.
 
+## About Areeba
+
+Areeba Azam is an Abu Dhabi–based developer and AI researcher interested in where AI systems fail and how we can evaluate them more reliably. While working on a survey of text-to-image generation at Rabdan Academy, she saw how easily a list of citations could hide differences in what the papers actually tested. That question inspired ClaimFrame.
+
+[Portfolio](https://areebaaazam.github.io/areeba-portfolio/) · [LinkedIn](https://www.linkedin.com/in/areeba-azam-aa76ab358)
