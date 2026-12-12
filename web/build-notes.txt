@@ -1,0 +1,13 @@
+CLAIMFRAME / REVIEW BUILD
+
+1. Quick demo: exclude VisionBench A; spatial support disappears while the separate holdout still supports object attributes. This demo uses fictional studies.
+2. Research workspace: enter your claim, aspects, and up to 12 paper excerpts. A corpus-local TF–IDF ranker returns verbatim candidate passages.
+3. Review each relevant excerpt. Only a human-reviewed support decision contributes to the support count. Unlabelled benchmarks are reported separately.
+4. Exclude and restore a benchmark. Download a report with the review decisions, original links, and before/after counts, or export your local draft.
+5. The backend does not retain excerpts. Drafts are saved only in the browser. There is no PDF extraction, autonomous web retrieval, model training on external data, or proof of benchmark independence.
+
+LaunchHacks V: This is an AI-assisted public review prototype, not a submission. The first build predates the event window; do not submit that code as an in-window entry.
+Write and test meaningful original code of your own during the event and cite your AI use. One possible contribution: implement a documented rule for two benchmark aliases, with test cases for ambiguous overlap. Explain your genuine contribution in the submission. Check the event rules:
+https://launchhacks-v.devpost.com/rules
+
+Live citation lookup: paste a DOI or arXiv ID to retrieve registry metadata from Crossref or DataCite. It retrieves abstracts when deposited, not publisher PDFs. The live example loads three DataCite records and uses selected passages for which starter annotations were prepared, leaving unmatched text for review.

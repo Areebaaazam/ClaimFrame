@@ -1,0 +1,14 @@
+{
+  "name": "claimframe",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/build.mjs && node --use-env-proxy scripts/preview.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node test.cjs && node test-worker.mjs",
+    "pretest": "npm run build"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
