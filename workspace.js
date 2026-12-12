@@ -87,7 +87,8 @@ function load(raw,isSample=false){
  fields.replaceChildren();(raw.sources?.length?raw.sources:[{}]).forEach(paper);renumber();setStage(0,false);save();
 }
 async function call(name,value){
- const res=await fetch('/api/'+name,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(value),signal:AbortSignal.timeout(name==='source'?27000:15000)});
+ const engine=(await import('./engine.mjs')).default;
+ const res=await engine.fetch(new Request(new URL('/api/'+name,location.origin),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(value),signal:AbortSignal.timeout(name==='source'?27000:15000)}));
  const body=await res.json();
  if(!res.ok)throw Error(body.error||'The service could not complete this request.');
  return body;

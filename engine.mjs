@@ -84,3 +84,112 @@ export async function api(request,path,ranker){
     return response({workspace,report:stress(workspace),...(path==='/api/analyze'?{matches:ranker(workspace),model:'TF–IDF passage ranker v1'}:{})});
   }catch(e){return e instanceof InputError?response({error:e.message},e.status):response({error:'The analysis could not be completed.'},500);}
 }
+
+// Retrieval, not entailment. Outputs verbatim source spans and lexical match reasons.
+const stop=new Set('a an the in on at to of as is are was were for by and or from with this that it its be being been have has had do does did they them their we our can could may might how what which between about into using these those'.split(' '));
+const lexeme=v=>v.length>5&&v.endsWith('ies')?v.slice(0,-3)+'y':v.length>4&&v.endsWith('s')&&!v.endsWith('ss')?v.slice(0,-1):v;
+function tokens(text){
+  return (text.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}’']*/gu)??[])
+    .filter(x=>x.length>1&&!stop.has(x)).map(lexeme);
+}
+function grams(words){
+  const f=new Map();
+  for(const w of words)f.set(w,(f.get(w)??0)+1);
+  for(let i=1;i<words.length;i++){const pair=words[i-1]+' '+words[i]; f.set(pair,(f.get(pair)??0)+1);}
+  return f;
+}
+function passages(text){
+  const units=typeof Intl.Segmenter==='function'
+    ?[...new Intl.Segmenter('en',{granularity:'sentence'}).segment(text)].map(x=>[x.segment,x.index])
+    :[...text.matchAll(/[^.!?]+[.!?]?/g)].map(x=>[x[0],x.index]);
+  const out=[];
+  for(const [sentence,index] of units){
+    const part=sentence.trim();
+    if(!part)continue;
+    const start=index+sentence.indexOf(part);
+    for(let n=0;n<part.length;n+=400){
+      let end=Math.min(n+450,part.length);
+      const p=part.slice(n,end);
+      if(tokens(p).length)out.push({text:p,start:start+n,end:start+end,vector:grams(tokens(p))});
+      if(end===part.length)break;
+    }
+  }
+  return out;
+}
+export function rank(workspace){
+  const docs=workspace.sources.flatMap((s,source)=>passages(s.excerpt).map(p=>({...p,source})));
+  const df=new Map();
+  for(const doc of docs)for(const term of doc.vector.keys())df.set(term,(df.get(term)??0)+1);
+  const idf=term=>1+Math.log((1+docs.length)/(1+(df.get(term)??0)));
+  const magnitude=vector=>Math.hypot(...vector.values());
+  const weights=vector=>new Map([...vector].map(([term,n])=>[term,(1+Math.log(n))*idf(term)*(term.includes(' ')?1.25:1)]));
+  for(const d of docs){d.vector=weights(d.vector);d.length=magnitude(d.vector);}
+  return workspace.aspects.map((aspect,i)=>{
+    const query=weights(grams(tokens(aspect))), claim=weights(grams(tokens(workspace.claim)));
+    const qlen=magnitude(query),clen=magnitude(claim);
+    const hits=[];
+    for(const d of docs){
+      if(!qlen||!d.length)continue;
+      let dot=0,context=0;const terms=[];
+      for(const [term,v] of query){const t=d.vector.get(term);if(t){dot+=t*v;if(!term.includes(' '))terms.push(term);}}
+      if(!terms.length)continue;
+      for(const [term,v] of claim)context+=v*(d.vector.get(term)??0);
+      const score=.9*dot/(qlen*d.length)+.1*(clen?context/(clen*d.length):0);
+      hits.push({source:d.source,start:d.start,end:d.end,excerpt:d.text,score:Math.round(score*1000)/1000,matchedTerms:terms});
+    }
+    const seen=new Set();
+    return {aspect:i,candidates:hits.sort((a,b)=>b.score-a.score||a.source-b.source||a.start-b.start).filter(h=>{
+      if(seen.has(h.source))return false;seen.add(h.source);return true;
+    }).slice(0,5)};
+  });
+}
+
+// Registry lookup, not arbitrary URL fetching. Only fixed registry origins are contacted.
+function parseIdentifier(value){
+  let raw=string(value,'DOI or arXiv ID',180,5);
+  const arxiv=raw.match(/^(?:arxiv:\s*|https:\/\/(?:www\.)?arxiv\.org\/(?:abs|pdf|html)\/)?(\d{4}\.\d{4,5}|[a-z][a-z.-]+\/\d{7})(?:v\d+)?(?:\.pdf)?$/i);
+  if(arxiv)return '10.48550/arxiv.'+arxiv[1].toLowerCase();
+  raw=raw.replace(/^(?:doi:\s*|https:\/\/(?:dx\.)?doi\.org\/)/i,'');
+  if(!/^10\.\d{4,9}\/[a-z0-9._;()/:+\-]+$/i.test(raw))throw new InputError('Enter a DOI or an arXiv ID, not a website URL.');
+  return raw.toLowerCase();
+}
+function registryText(s){
+  return String(s??'').replace(/<\!\[CDATA\[([\s\S]*?)\]\]>/g,'$1').replace(/<[^>]*>/g,' ')
+     .replace(/&(?:amp|lt|gt|quot|apos|nbsp|#\d{1,7}|#x[0-9a-f]{1,6});/gi,x=>{
+        const name=x.slice(1,-1).toLowerCase(), map={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '};
+        if(Object.hasOwn(map,name))return map[name];
+        const code=name.startsWith('#x')?parseInt(name.slice(2),16):Number(name.slice(1));
+        return code<=0x10ffff?String.fromCodePoint(code):' ';
+     }).replace(/\s+/g,' ').trim();
+}
+async function registryRecord(doi,requester=fetch){
+  const arxiv=/^10\.48550\/arxiv\.(\d{4}\.\d{4,5})$/.exec(doi);
+  const encoded=arxiv?'10.48550/arXiv.'+arxiv[1]:encodeURIComponent(doi);
+  const records=doi.startsWith('10.48550/')?['DataCite']:['Crossref','DataCite'];
+  let unavailable=false;
+  for(const provider of records){
+    const url=(provider==='Crossref'?'https://api.crossref.org/works/':'https://api.datacite.org/dois/')+encoded;
+    try{
+      const r=await requester(url,{headers:{accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(11000)});
+      if(r.status===404)continue;
+      if(!r.ok){unavailable=true;continue;}
+      const data=await r.json(), m=provider==='Crossref'?data.message:data.data?.attributes;
+      const title=registryText(provider==='Crossref'?m?.title?.[0]:m?.titles?.[0]?.title).slice(0,180);
+      if(!title){unavailable=true;continue;}
+      let excerpt=registryText(provider==='Crossref'?m.abstract:m.descriptions?.find(d=>d.descriptionType==='Abstract')?.description);
+      const truncated=excerpt.length>5000;
+      if(truncated)excerpt=excerpt.slice(0,4999).trimEnd()+'…';
+      return {title,url:'https://doi.org/'+doi,excerpt,location:excerpt?'Registry abstract':'',benchmark:'',provider,truncated};
+    }catch{unavailable=true;}
+  }
+  throw new InputError(unavailable?'The metadata registry did not respond. Try again or paste the excerpt manually.':'That identifier was not found. Check the spelling or paste the citation manually.',unavailable?502:404);
+}
+async function sourceApi(request,requester=fetch){
+  if(request.method!=='POST')return response({error:'Method not allowed.'},405,{allow:'POST'});
+  try{
+    const body=await boundedJson(request),doi=parseIdentifier(body?.id);
+    return response({paper:await registryRecord(doi,requester)});
+  }catch(e){return e instanceof InputError?response({error:e.message},e.status):response({error:'Paper lookup failed.'},500);}
+}
+
+export default {fetch(request){const path=new URL(request.url).pathname;return path==='/api/source'?sourceApi(request):api(request,path,rank);}};
