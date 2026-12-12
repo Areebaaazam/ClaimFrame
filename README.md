@@ -111,6 +111,3 @@ ClaimFrame/
 - **Limited retrieval:** TF–IDF can miss paraphrases and overrank generic terms. The current workspace handles abstracts and text excerpts, not PDF extraction.
 - **Public prototype:** drafts stay in browser storage. Excerpts are sent to the analysis service for processing; the app has no server-side database. Use public or non-confidential excerpts only.
 
-## Attribution
-
-Areeba Azam’s text-to-image review experience informed ClaimFrame. ChatGPT assisted with the prototype design, implementation, and testing. This repository publishes the public prototype, not a claim of contest eligibility or submission. No project-wide license grant is included.
