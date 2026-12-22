@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import app from './dist/server/index.js';
+import app,{boundedRegistryJson} from './dist/server/index.js';
 const base='https://claimframe.test';
 const hit=(p,init)=>app.fetch(new Request(base+p,init));
 const send=(path,body)=>hit(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
@@ -50,3 +50,16 @@ const report=await hit('/validation-report.md');
 assert.equal(report.status,200);
 assert.equal((await report.text()).split('https://doi.org/10.48550/arXiv.').length-1,12);
 console.log('Passed: public validation summary and its 12-source report.');
+
+assert.equal((await hit('/api/analyze',{method:'POST',headers:{'content-type':'application/json','origin':'https://other.example'},body:JSON.stringify(w)})).status,403);
+assert.equal((await hit('/api/stress',{method:'POST',headers:{'content-type':'application/json','sec-fetch-site':'cross-site'},body:JSON.stringify(w)})).status,403);
+assert.equal((await hit('/api/analyze',{method:'POST',headers:{'content-type':'application/json','origin':base,'sec-fetch-site':'same-origin'},body:JSON.stringify(w)})).status,200);
+assert.equal((await hit('/')).headers.get('x-frame-options'),'DENY');
+assert.equal((await hit('/api/health')).headers.get('cross-origin-resource-policy'),'same-origin');
+assert.match((await hit('/')).headers.get('content-security-policy'),/frame-ancestors 'none'/);
+console.log('Passed: cross-origin writes denied, same-origin requests preserved, anti-framing and response isolation headers.');
+
+await assert.rejects(()=>boundedRegistryJson(new Response('x'.repeat(2*1024*1024+1))),/too large/i);
+await assert.rejects(()=>boundedRegistryJson(new Response('{}',{headers:{'content-length':'3000000'}})),/too large/i);
+assert.deepEqual(await boundedRegistryJson(new Response('{"ok":true}')),{ok:true});
+console.log('Passed: streamed registry response limits and valid JSON.');

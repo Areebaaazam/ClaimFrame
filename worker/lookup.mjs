@@ -16,6 +16,19 @@ function registryText(s){
         return code<=0x10ffff?String.fromCodePoint(code):' ';
      }).replace(/\s+/g,' ').trim();
 }
+export async function boundedRegistryJson(res){
+  const cap=2*1024*1024;
+  if(Number(res.headers.get('content-length'))>cap||!res.body)throw new Error('Registry response too large or missing.');
+  const reader=res.body.getReader(), decoder=new TextDecoder('utf-8',{fatal:true});
+  let raw='',bytes=0;
+  try{
+    while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;
+      if(bytes>cap){reader.cancel().catch(()=>{});throw new Error('Registry response too large.');}
+      raw+=decoder.decode(value,{stream:true});
+    }
+    return JSON.parse(raw+decoder.decode());
+  }finally{reader.releaseLock();}
+}
 async function registryRecord(doi,requester=fetch){
   const arxiv=/^10\.48550\/arxiv\.(\d{4}\.\d{4,5})$/.exec(doi);
   const encoded=arxiv?'10.48550/arXiv.'+arxiv[1]:encodeURIComponent(doi);
@@ -27,7 +40,7 @@ async function registryRecord(doi,requester=fetch){
       const r=await requester(url,{headers:{accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(11000)});
       if(r.status===404)continue;
       if(!r.ok){unavailable=true;continue;}
-      const data=await r.json(), m=provider==='Crossref'?data.message:data.data?.attributes;
+      const data=await boundedRegistryJson(r), m=provider==='Crossref'?data.message:data.data?.attributes;
       const title=registryText(provider==='Crossref'?m?.title?.[0]:m?.titles?.[0]?.title).slice(0,180);
       if(!title){unavailable=true;continue;}
       let excerpt=registryText(provider==='Crossref'?m.abstract:m.descriptions?.find(d=>d.descriptionType==='Abstract')?.description);

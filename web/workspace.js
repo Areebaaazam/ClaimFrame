@@ -92,6 +92,19 @@ async function call(name,value){
  if(!res.ok)throw Error(body.error||'The service could not complete this request.');
  return body;
 }
+async function boundedRegistryJson(res){
+  const cap=2*1024*1024;
+  if(Number(res.headers.get('content-length'))>cap||!res.body)throw new Error('Registry response too large or missing.');
+  const reader=res.body.getReader(), decoder=new TextDecoder('utf-8',{fatal:true});
+  let raw='',bytes=0;
+  try{
+    while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;
+      if(bytes>cap){reader.cancel().catch(()=>{});throw new Error('Registry response too large.');}
+      raw+=decoder.decode(value,{stream:true});
+    }
+    return JSON.parse(raw+decoder.decode());
+  }finally{reader.releaseLock();}
+}
 async function lookupRegistry(id){
   // Public registries allow browser CORS. No claim text or excerpts are sent to them.
   const arxiv=id.trim().match(/^(?:arxiv:\s*|https:\/\/(?:www\.)?arxiv\.org\/(?:abs|pdf|html)\/)?(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?$/i);
@@ -106,7 +119,7 @@ async function lookupRegistry(id){
   try{
     const res=await fetch(endpoint,{credentials:'omit',redirect:'error',headers:{accept:'application/json'},signal:AbortSignal.timeout(10000)});
     if(!res.ok)throw Error('Registry returned '+res.status);
-    const raw=await res.json(), m=dataCite?raw.data?.attributes:raw.message;
+    const raw=await boundedRegistryJson(res), m=dataCite?raw.data?.attributes:raw.message;
     const title=plain(dataCite?m?.titles?.[0]?.title:m?.title?.[0]).slice(0,180);
     if(!title)throw Error('Paper title missing');
     const abstract=plain(dataCite?m?.descriptions?.find(x=>x.descriptionType==='Abstract')?.description:m?.abstract);
@@ -115,7 +128,8 @@ async function lookupRegistry(id){
   }catch{return call('source',{id}).then(x=>x.paper);}
 }
 function safeLink(url,label='Open original paper'){
- const a=make('a','source-link',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
+ let link;try{link=new URL(url);if(link.protocol!=='https:'||link.username||link.password)throw Error();}catch{return make('span','source-link',label+' (invalid link)');}
+ const a=make('a','source-link',label);a.href=link.href;a.target='_blank';a.rel='noopener noreferrer';return a;
 }
 function review(data){
  const rank=by('ranked-passages'),src=by('review-sources');

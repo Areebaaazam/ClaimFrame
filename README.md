@@ -120,3 +120,7 @@ Areeba Azam is an Abu Dhabi–based developer and AI researcher interested in wh
 ## Copyright and reuse
 
 © 2026 Areeba Azam. All rights reserved for the portions she owns. No open-source license is granted. Outside rights provided by applicable law or GitHub’s Terms of Service, please obtain written permission before copying, modifying, redistributing, or reusing the code. Third-party materials remain subject to their respective terms.
+
+### Security boundaries
+
+Run the development server on 127.0.0.1 only. It checks the Host header and browser origin for mutation requests. The public browser version has no analysis server or account login; its Content Security Policy allows local scripts and fixed DOI/arXiv registry endpoints. Registry reads have an explicit response-size and timeout budget, and redirects are refused. Public pages sharing this GitHub Pages origin also share browser-storage access, so never enter confidential research or credentials here. Clear site storage yourself when appropriate. No security review can guarantee immunity from attack.

@@ -58,7 +58,7 @@ export function stress(w){
   return {groups,dimensions,sourceCount:w.sources.length,remainingSources:retained.length,unmapped:retained.filter(s=>!s.group).length,
     status:dimensions.some(d=>d.label==='Support removed')?'Support narrowed':dimensions.some(d=>d.after.contradictions)?'Contradictory evidence remains':dimensions.some(d=>d.after.papers)?'Support remains':'No reviewed support'};
 }
-const response=(data,status=200,extra={})=>Response.json(data,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff',...extra}});
+const response=(data,status=200,extra={})=>Response.json(data,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','cross-origin-resource-policy':'same-origin','x-frame-options':'DENY','permissions-policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()',...extra}});
 async function boundedJson(request){
   if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type')??''))throw new InputError('Send application/json.',415);
   const cap=300000;
